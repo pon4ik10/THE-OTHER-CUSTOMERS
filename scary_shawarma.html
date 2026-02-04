@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Other Customers</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #hud {
+            background: #1a1a1a;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 3px solid #ff4444;
+            box-shadow: 0 4px 10px rgba(255,68,68,0.3);
+        }
+
+        .stat {
+            font-size: 18px;
+            padding: 5px 15px;
+            background: rgba(255,68,68,0.1);
+            border-radius: 5px;
+            border: 1px solid #ff4444;
+        }
+
+        #kiosk-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #0a0a0a 100%);
+            position: relative;
+        }
+
+        #customer-display {
+            background: rgba(0,0,0,0.7);
+            border: 4px solid #ff4444;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 0 40px rgba(255,68,68,0.4);
+            position: relative;
+        }
+
+        #customer-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0a0a0a;
+            border: 2px solid #333;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #faceCanvas {
+            image-rendering: auto;
+            border-radius: 10px;
+        }
+
+        #instruction {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,68,68,0.9);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+            border: 2px solid #ff0000;
+            box-shadow: 0 0 20px rgba(255,68,68,0.6);
+            z-index: 100;
+        }
+
+        #order-display {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 200, 100, 0.95);
+            padding: 20px 30px;
+            border-radius: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            text-align: left;
+            border: 3px solid #ff8c00;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.6);
+            color: #000;
+            min-width: 200px;
+            z-index: 100;
+        }
+
+        #order-display .order-title {
+            font-size: 16px;
+            color: #8b4513;
+            margin-bottom: 10px;
+        }
+
+        #cooking-station {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            border: 3px solid #4ecdc4;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.4);
+            max-width: 380px;
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+
+        #cooking-station h3 {
+            color: #4ecdc4;
+            margin-bottom: 10px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cooking-category {
+            margin-bottom: 12px;
+        }
+
+        .cooking-category h4 {
+            color: #ff8c00;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .cook-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .cook-btn {
+            padding: 8px 12px;
+            font-size: 13px;
+            background: #4ecdc4;
+            border: 2px solid #45b7af;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: #000;
+            position: relative;
+        }
+
+        .cook-btn:hover {
+            background: #45b7af;
+            transform: scale(1.05);
+        }
+
+        .cook-btn .count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #ff4444;
+            color: #fff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        #reset-order-btn {
+            padding: 5px 12px;
+            font-size: 12px;
+            background: #ff8c00;
+            border: 2px solid #ff7700;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: #000;
+        }
+
+        #reset-order-btn:hover {
+            background: #ff7700;
+            transform: scale(1.05);
+        }
+
+        #camera-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border: 3px solid #ffa500;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #ff8c00;
+            color: #000;
+            z-index: 100;
+        }
+
+        #camera-btn:hover {
+            background: #ff7700;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.6);
+            transform: scale(1.05);
+        }
+
+        #buttons {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+        }
+
+        button {
+            padding: 20px 50px;
+            font-size: 24px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            border: 3px solid;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        #normal-btn {
+            background: #4ecdc4;
+            border-color: #45b7af;
+            color: #000;
+        }
+
+        #normal-btn:hover {
+            background: #45b7af;
+            box-shadow: 0 0 20px rgba(78, 205, 196, 0.6);
+            transform: scale(1.05);
+        }
+
+
+        #anomaly-btn {
+            background: #ff4444;
+            border-color: #cc0000;
+            color: #000;
+        }
+
+        #anomaly-btn:hover {
+            background: #cc0000;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+            transform: scale(1.05);
+        }
+
+        #start-screen, #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        h1 {
+            font-size: 56px;
+            color: #ff4444;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(255,68,68,0.8);
+        }
+
+        #start-screen p, #game-over-screen p {
+            font-size: 20px;
+            max-width: 800px;
+            text-align: center;
+            line-height: 2;
+            margin-bottom: 40px;
+            color: #ccc;
+        }
+
+        .menu-btn {
+            background: #ff4444;
+            border-color: #cc0000;
+            padding: 20px 60px;
+            font-size: 24px;
+        }
+
+        #feedback {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 64px;
+            font-weight: bold;
+            padding: 40px 80px;
+            border-radius: 20px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 999;
+            transition: opacity 0.3s;
+        }
+
+        #feedback.correct {
+            background: #4ecdc4;
+            color: #000;
+            border: 4px solid #45b7af;
+        }
+
+        #feedback.wrong {
+            background: #ff4444;
+            color: #000;
+            border: 4px solid #cc0000;
+        }
+
+        #feedback.show {
+            opacity: 1;
+        }
+
+        #view-indicator {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 20px;
+            background: rgba(255, 140, 0, 0.9);
+            border: 2px solid #ff8c00;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        #timer {
+            position: absolute;
+            top: 50%;
+            left: 20px;
+            transform: translateY(-50%);
+            padding: 15px 30px;
+            background: rgba(255, 68, 68, 0.95);
+            border: 3px solid #ff0000;
+            border-radius: 10px;
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px #ff0000;
+            z-index: 200;
+        }
+
+        #timer.warning {
+            animation: pulse 0.5s infinite;
+            background: rgba(255, 0, 0, 0.95);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translateY(-50%) scale(1); }
+            50% { transform: translateY(-50%) scale(1.1); }
+        }
+
+        #camera-flips {
+            position: absolute;
+            top: 20px;
+            right: 180px;
+            padding: 10px 20px;
+            background: rgba(78, 205, 196, 0.9);
+            border: 3px solid #45b7af;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #000;
+            z-index: 200;
+        }
+
+        #camera-flips.warning {
+            background: rgba(255, 140, 0, 0.9);
+            border-color: #ff8c00;
+        }
+
+        #music-control {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            padding: 10px 15px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #ff4444;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 2001;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #music-control:hover {
+            background: rgba(255, 68, 68, 0.5);
+            transform: scale(1.1);
+        }
+
+        #secret-eye {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            z-index: 2001;
+            transition: all 0.3s;
+        }
+
+        #secret-eye:hover {
+            transform: scale(1.2);
+            filter: brightness(1.5);
+        }
+
+        #secret-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px 60px;
+            border: 4px solid #ff0000;
+            border-radius: 15px;
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000;
+            z-index: 3000;
+            display: none;
+            text-align: center;
+        }
+
+        .golden-glow {
+            animation: goldenPulse 2s infinite;
+        }
+
+        @keyframes goldenPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 215, 0, 0.6); }
+            50% { box-shadow: 0 0 40px rgba(255, 215, 0, 1); }
+        }
+
+        #jumpscare {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 9999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #jumpscare img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-10px, -10px); }
+            20% { transform: translate(10px, 10px); }
+            30% { transform: translate(-10px, 10px); }
+            40% { transform: translate(10px, -10px); }
+            50% { transform: translate(-10px, -10px); }
+            60% { transform: translate(10px, 10px); }
+            70% { transform: translate(-10px, 10px); }
+            80% { transform: translate(10px, -10px); }
+            90% { transform: translate(-10px, 10px); }
+        }
+
+        .shake {
+            animation: screenShake 0.5s;
+        }
+
+        #flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #fff;
+            z-index: 9998;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @keyframes flashEffect {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .flash-active {
+            animation: flashEffect 0.3s;
+        }
+
+        #screen-flicker {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 500;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0; }
+            10% { opacity: 0.8; }
+            15% { opacity: 0; }
+            20% { opacity: 0.6; }
+            25% { opacity: 0; }
+            100% { opacity: 0; }
+        }
+
+        .flickering {
+            animation: flicker 0.5s;
+        }
+
+        #backstory-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 40px;
+        }
+
+        #backstory-screen h2 {
+            color: #ff4444;
+            font-size: 36px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #ff4444;
+        }
+
+        #backstory-screen p {
+            color: #ccc;
+            font-size: 18px;
+            line-height: 1.8;
+            max-width: 700px;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        #victims-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border: 2px solid #ff4444;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .victim-entry {
+            color: #ff4444;
+            font-size: 16px;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Music -->
+    <audio id="background-music" loop>
+        <source src="Downloads/From_The_Start_Funk_Slowed.mp3" type="audio/mpeg">
+    </audio>
+
+    <button id="music-control" onclick="toggleMusic()">🔊</button>
+
+    <div id="jumpscare"></div>
+    <div id="flash"></div>
+
+    <audio id="jumpscare-sound-1">
+        <source src="Downloads/tf_nemesis.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="jumpscare-sound-2">
+        <source src="Downloads/long-brain-fart.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="jumpscare-sound-3">
+        <source src="Downloads/they-ask-you-how-you-are-and-you-just-have-to-say-that-youre-fine-sound-effect_IgYM1CV.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="jumpscare-sound-4">
+        <source src="Downloads/faaah.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="fired-sound">
+        <source src="Downloads/y2mate-mp3cut_sRzY6rh.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="secret-eye" onclick="showSecretMessage()">👁️</div>
+
+    <div id="secret-message" onclick="hideSecretMessage()">
+        SUB TO TheBananaMan ON YT!<br>
+        <span style="font-size: 20px; color: #fff;">(Click to close)</span>
+    </div>
+
+    <div id="screen-flicker"></div>
+
+    <audio id="heartbeat-sound" loop>
+        <source src="https://www.soundjay.com/human/sounds/heartbeat-01a.mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="game-container">
+        <div id="start-screen">
+            <div id="backstory-screen">
+                <h2>⚠️ EMPLOYMENT BRIEFING ⚠️</h2>
+                <p>
+                    Welcome to your first night shift at the food van.<br><br>
+
+                    Management has noticed... <em>irregularities</em> with some of our late-night customers.<br>
+                    They look human. They act human. But they're <strong>not</strong>.<br><br>
+
+                    Your job is simple: Inspect each customer carefully.<br>
+                    Check their appearance from ALL angles using the camera.<br>
+                    If something feels <em>wrong</em>, if their face doesn't look quite right...<br><br>
+
+                    <strong style="color: #ff4444;">DO NOT SERVE THEM.</strong><br><br>
+
+                    We've lost three employees already.<br>
+                    Don't become the fourth.<br><br>
+
+                    <span style="font-size: 14px; color: #666;">- Management</span>
+                </p>
+                <button class="menu-btn" onclick="hideBackstory()">UNDERSTOOD</button>
+            </div>
+
+            <div id="main-menu" style="display: none;">
+                <h1>THE OTHER CUSTOMERS</h1>
+                <p style="font-size: 28px; margin-bottom: 20px;">
+                    <strong>NIGHT SHIFT - CUSTOMER INSPECTION</strong>
+                </p>
+                <p style="font-size: 18px; color: #4ecdc4; margin-bottom: 20px;">
+                    HIGH SCORE: <span id="high-score">0</span>
+                </p>
+                <button class="menu-btn" onclick="showInstructions()" style="margin-bottom: 20px;">📋 INSTRUCTIONS</button>
+                <button class="menu-btn" onclick="startGame()">START SHIFT</button>
+            </div>
+            <div id="instructions-popup" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.95); padding: 30px; border: 3px solid #ff4444; border-radius: 15px; max-width: 600px; max-height: 85vh; overflow-y: auto; z-index: 2000;">
+                <h2 style="color: #ff4444; margin-bottom: 15px; font-size: 28px;">HOW TO PLAY</h2>
+                <p style="text-align: left; line-height: 1.6; font-size: 16px;">
+                    You work at a late-night food van. Each customer places an order.<br><br>
+
+                    <strong>Step 1: INSPECT THE CUSTOMER</strong><br>
+                    • Use the 📷 CAMERA button to check front AND back<br>
+                    • Look for anomalies (weird features, strange colors)<br>
+                    • ⚠️ You have LIMITED camera flips per customer!<br>
+                    • Each flip (front↔back) uses one flip<br><br>
+
+                    <strong>Step 2: DECIDE</strong><br>
+                    • If NORMAL → Prepare their order and serve<br>
+                    • If ANOMALY → Click "❌ REJECT" immediately<br>
+                    • ⏱️ You have 15 SECONDS per customer!<br><br>
+
+                    <strong>Step 3: PREPARE (for normal customers only)</strong><br>
+                    • Click food/drink buttons to prepare items<br>
+                    • Match the exact order (right amounts!)<br>
+                    • Click "🍽️ SERVE ORDER" when ready<br>
+                    • Use "🔄 RESET" if you make mistakes<br><br>
+
+                    <strong>⚠️ DIFFICULTY INCREASES:</strong><br>
+                    • Anomalies get MORE SUBTLE as you progress!<br>
+                    • Camera flips reduce: 3 → 2 → 1<br>
+                    • Time pressure stays constant!<br><br>
+
+                    <strong>3 mistakes and you're FIRED!</strong>
+                </p>
+                <button class="menu-btn" onclick="hideInstructions()" style="margin-top: 15px;">GOT IT</button>
+            </div>
+        </div>
+
+        <div id="hud">
+            <div class="stat">Shift: Night Shift 🌙</div>
+            <div class="stat">Customers: <span id="customers">0</span></div>
+            <div class="stat">Correct: <span id="correct">0</span></div>
+            <div class="stat">Mistakes: <span id="mistakes">0</span>/3</div>
+        </div>
+
+        <div id="kiosk-area">
+            <div id="instruction">Check front AND back before serving!</div>
+
+            <div id="timer">⏱️ <span id="time-left">15</span>s</div>
+
+            <div id="camera-flips">📷 Flips: <span id="flips-left">3</span></div>
+
+            <div id="order-display">
+                <div class="order-title">📋 CUSTOMER ORDER:</div>
+                <div id="order-text">2 Shawarmas, 1 Coke</div>
+            </div>
+
+            <button id="camera-btn" onclick="toggleView()">📷 CAMERA</button>
+
+            <div id="customer-display">
+                <div id="customer-container">
+                    <canvas id="faceCanvas" width="600" height="600"></canvas>
+                </div>
+            </div>
+
+            <div id="view-indicator">Viewing: FRONT</div>
+
+            <div id="cooking-station">
+                <h3>
+                    <span>🍳 KITCHEN</span>
+                    <button id="reset-order-btn" onclick="resetCooking()">🔄 RESET</button>
+                </h3>
+                <div class="cooking-category">
+                    <h4>FOOD:</h4>
+                    <div class="cook-buttons">
+                        <button class="cook-btn" onclick="addItem('Burger')">Burger <span class="count" id="count-Burger">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Fries')">Fries <span class="count" id="count-Fries">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Hot Dog')">Hot Dog <span class="count" id="count-Hot Dog">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Pizza')">Pizza <span class="count" id="count-Pizza">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Nuggets')">Nuggets <span class="count" id="count-Nuggets">0</span></button>
+                    </div>
+                </div>
+                <div class="cooking-category">
+                    <h4>DRINKS:</h4>
+                    <div class="cook-buttons">
+                        <button class="cook-btn" onclick="addItem('Coke')">Coke <span class="count" id="count-Coke">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Water')">Water <span class="count" id="count-Water">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Sprite')">Sprite <span class="count" id="count-Sprite">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Coffee')">Coffee <span class="count" id="count-Coffee">0</span></button>
+                        <button class="cook-btn" onclick="addItem('Milkshake')">Milkshake <span class="count" id="count-Milkshake">0</span></button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="buttons">
+                <button id="normal-btn" onclick="handleDecision(false)">🍽️ SERVE ORDER</button>
+                <button id="anomaly-btn" onclick="handleDecision(true)">❌ REJECT</button>
+            </div>
+        </div>
+
+        <div id="game-over-screen" style="display: none;">
+            <h1 id="end-title">SHIFT OVER</h1>
+            <p id="end-message"></p>
+            <button class="menu-btn" onclick="location.reload()">TRY AGAIN</button>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        let gameActive = false;
+        let customerCount = 0;
+        let correctCount = 0;
+        let mistakes = 0;
+        let currentCustomer = null;
+        let showingBack = false;
+        let currentOrder = {};
+        let preparedItems = {};
+        let timeLeft = 15;
+        let timerInterval = null;
+        let cameraFlipsLeft = 3;
+
+        const canvas = document.getElementById('faceCanvas');
+        const ctx = canvas.getContext('2d');
+        const music = document.getElementById('background-music');
+        let musicPlaying = false;
+        let jumpscareActive = false;
+        let lastJumpscareTime = 0;
+        let goldenCustomerServed = false;
+        let superScaryTriggered = false;
+        let hiddenCharacterMet = false;
+        let flickerInterval = null;
+        let heartbeatPlaying = false;
+        let customerNames = [];
+        let victimsList = [];
+
+        function triggerJumpscare() {
+            if (jumpscareActive) return;
+
+            const now = Date.now();
+            if (now - lastJumpscareTime < 15000) return; // Cooldown: 15 seconds between jumpscares
+
+            jumpscareActive = true;
+            lastJumpscareTime = now;
+
+            // Get jumpscare div
+            const jumpscareDiv = document.getElementById('jumpscare');
+
+            // Screen shake
+            document.getElementById('game-container').classList.add('shake');
+
+            // Flash effect
+            const flash = document.getElementById('flash');
+            flash.classList.add('flash-active');
+
+            // Jumpscare sound - VERY LOUD (random selection from 4 sounds)
+            const randomNum = Math.random();
+            let soundChoice;
+            if (randomNum < 0.25) {
+                soundChoice = 'jumpscare-sound-1';
+            } else if (randomNum < 0.5) {
+                soundChoice = 'jumpscare-sound-2';
+            } else if (randomNum < 0.75) {
+                soundChoice = 'jumpscare-sound-3';
+            } else {
+                soundChoice = 'jumpscare-sound-4';
+            }
+            const scareSound = document.getElementById(soundChoice);
+            scareSound.volume = 1.0; // Maximum volume
+            scareSound.currentTime = 0;
+            scareSound.play().catch(e => console.log('Sound blocked:', e));
+
+            // Show fullscreen jumpscare
+            jumpscareDiv.style.display = 'flex';
+            jumpscareDiv.innerHTML = `
+                <canvas id="jumpscare-canvas" width="1920" height="1080" style="width: 100vw; height: 100vh;"></canvas>
+            `;
+
+            const scareCanvas = document.getElementById('jumpscare-canvas');
+            const scareCtx = scareCanvas.getContext('2d');
+
+            // Black background
+            scareCtx.fillStyle = '#000';
+            scareCtx.fillRect(0, 0, scareCanvas.width, scareCanvas.height);
+
+            // Giant red eyes
+            scareCtx.fillStyle = '#ff0000';
+            scareCtx.shadowBlur = 100;
+            scareCtx.shadowColor = '#ff0000';
+            scareCtx.beginPath();
+            scareCtx.arc(700, 400, 120, 0, Math.PI * 2);
+            scareCtx.fill();
+            scareCtx.beginPath();
+            scareCtx.arc(1220, 400, 120, 0, Math.PI * 2);
+            scareCtx.fill();
+
+            // Black pupils
+            scareCtx.shadowBlur = 0;
+            scareCtx.fillStyle = '#000';
+            scareCtx.beginPath();
+            scareCtx.arc(700, 400, 50, 0, Math.PI * 2);
+            scareCtx.fill();
+            scareCtx.beginPath();
+            scareCtx.arc(1220, 400, 50, 0, Math.PI * 2);
+            scareCtx.fill();
+
+            // Wide creepy smile
+            scareCtx.strokeStyle = '#ff0000';
+            scareCtx.lineWidth = 30;
+            scareCtx.shadowBlur = 50;
+            scareCtx.shadowColor = '#ff0000';
+            scareCtx.beginPath();
+            scareCtx.arc(960, 650, 300, 0.1, Math.PI - 0.1);
+            scareCtx.stroke();
+
+            // Teeth
+            scareCtx.fillStyle = '#fff';
+            scareCtx.shadowBlur = 0;
+            for (let i = 0; i < 20; i++) {
+                scareCtx.fillRect(700 + i * 50, 680, 30, 60);
+            }
+
+            // Red text
+            scareCtx.fillStyle = '#ff0000';
+            scareCtx.font = 'bold 150px Arial';
+            scareCtx.textAlign = 'center';
+            scareCtx.shadowBlur = 30;
+            scareCtx.shadowColor = '#ff0000';
+            scareCtx.fillText('WRONG!', 960, 950);
+
+            // Add static/glitch effect
+            for (let i = 0; i < 5000; i++) {
+                const x = Math.random() * scareCanvas.width;
+                const y = Math.random() * scareCanvas.height;
+                const size = Math.random() * 5;
+                scareCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.8)' : 'rgba(255,0,0,0.8)';
+                scareCtx.fillRect(x, y, size, size);
+            }
+
+            // Hide after 2 seconds
+            setTimeout(() => {
+                jumpscareDiv.style.display = 'none';
+                flash.classList.remove('flash-active');
+                document.getElementById('game-container').classList.remove('shake');
+                jumpscareActive = false;
+            }, 2000);
+        }
+
+        function hideBackstory() {
+            document.getElementById('backstory-screen').style.display = 'none';
+            document.getElementById('main-menu').style.display = 'block';
+            loadHighScore();
+        }
+
+        function loadHighScore() {
+            const saved = localStorage.getItem('theOtherCustomers_highScore');
+            if (saved) {
+                document.getElementById('high-score').textContent = saved;
+            }
+        }
+
+        function saveHighScore(score) {
+            const current = parseInt(localStorage.getItem('theOtherCustomers_highScore') || '0');
+            if (score > current) {
+                localStorage.setItem('theOtherCustomers_highScore', score.toString());
+                return true;
+            }
+            return false;
+        }
+
+        function triggerFlicker() {
+            const flicker = document.getElementById('screen-flicker');
+            flicker.classList.add('flickering');
+            setTimeout(() => {
+                flicker.classList.remove('flickering');
+            }, 500);
+        }
+
+        function startRandomFlickers() {
+            flickerInterval = setInterval(() => {
+                if (gameActive && Math.random() < 0.15) {
+                    triggerFlicker();
+                }
+            }, 5000);
+        }
+
+        function playHeartbeat() {
+            if (!heartbeatPlaying) {
+                const heartbeat = document.getElementById('heartbeat-sound');
+                heartbeat.volume = 0.3;
+                heartbeat.play().catch(e => console.log('Heartbeat blocked:', e));
+                heartbeatPlaying = true;
+            }
+        }
+
+        function stopHeartbeat() {
+            const heartbeat = document.getElementById('heartbeat-sound');
+            heartbeat.pause();
+            heartbeat.currentTime = 0;
+            heartbeatPlaying = false;
+        }
+
+        function generateCustomerName() {
+            const firstNames = ['John', 'Sarah', 'Mike', 'Emily', 'David', 'Lisa', 'Chris', 'Anna', 'Tom', 'Maria',
+                               'James', 'Jessica', 'Robert', 'Amy', 'Daniel', 'Kate', 'Mark', 'Laura', 'Paul', 'Emma'];
+            const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez',
+                              'Wilson', 'Anderson', 'Taylor', 'Thomas', 'Moore', 'Jackson', 'Martin', 'Lee', 'Thompson', 'White'];
+
+            const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+            const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+            return `${firstName} ${lastName}`;
+        }
+
+        function showSecretMessage() {
+            document.getElementById('secret-message').style.display = 'block';
+        }
+
+        function hideSecretMessage() {
+            document.getElementById('secret-message').style.display = 'none';
+        }
+
+        function toggleMusic() {
+            const musicControl = document.getElementById('music-control');
+
+            if (musicPlaying) {
+                music.pause();
+                musicControl.textContent = '🔇';
+                musicPlaying = false;
+            } else {
+                music.play();
+                musicControl.textContent = '🔊';
+                musicPlaying = true;
+            }
+        }
+
+        function showInstructions() {
+            document.getElementById('instructions-popup').style.display = 'block';
+        }
+
+        function hideInstructions() {
+            document.getElementById('instructions-popup').style.display = 'none';
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            gameActive = true;
+            customerCount = 0;
+            correctCount = 0;
+            mistakes = 0;
+            victimsList = [];
+            updateHUD();
+            generateCustomer();
+
+            // Start music
+            music.volume = 0.3;
+            music.play().catch(e => console.log('Audio autoplay blocked:', e));
+            musicPlaying = true;
+            document.getElementById('music-control').textContent = '🔊';
+
+            // Start random flickers
+            startRandomFlickers();
+        }
+
+        function toggleView() {
+            if (!gameActive) return;
+
+            // Check if we have flips left
+            if (cameraFlipsLeft <= 0) {
+                return; // No flips left
+            }
+
+            // Use one camera flip
+            cameraFlipsLeft--;
+            document.getElementById('flips-left').textContent = cameraFlipsLeft;
+
+            // Update warning style if low on flips
+            if (cameraFlipsLeft <= 1) {
+                document.getElementById('camera-flips').classList.add('warning');
+            }
+
+            // Toggle view
+            showingBack = !showingBack;
+            const indicator = document.getElementById('view-indicator');
+            indicator.textContent = showingBack ? 'Viewing: BACK' : 'Viewing: FRONT';
+
+            if (showingBack) {
+                drawBack(currentCustomer);
+            } else {
+                drawFront(currentCustomer);
+            }
+        }
+
+        function addItem(itemName) {
+            if (!gameActive) return;
+
+            preparedItems[itemName] = (preparedItems[itemName] || 0) + 1;
+            document.getElementById('count-' + itemName).textContent = preparedItems[itemName];
+        }
+
+        function startTimer() {
+            // Clear existing timer
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            timeLeft = 15;
+            document.getElementById('time-left').textContent = timeLeft;
+            document.getElementById('timer').classList.remove('warning');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('time-left').textContent = timeLeft;
+
+                // Warning when time is low
+                if (timeLeft <= 5) {
+                    document.getElementById('timer').classList.add('warning');
+                    playHeartbeat();
+                }
+
+                // Time's up!
+                if (timeLeft <= 0) {
+                    stopHeartbeat();
+                    clearInterval(timerInterval);
+                    // Count as a mistake
+                    mistakes++;
+                    showFeedback(false);
+                    setTimeout(() => triggerJumpscare(), 400);
+
+                    if (mistakes >= 3) {
+                        setTimeout(() => endGame(false), 1500);
+                        return;
+                    }
+
+                    setTimeout(() => {
+                        generateCustomer();
+                    }, 1500);
+                }
+            }, 1000);
+        }
+
+        function resetCooking() {
+            preparedItems = {};
+            const allItems = ['Burger', 'Fries', 'Hot Dog', 'Pizza', 'Nuggets', 'Coke', 'Water', 'Sprite', 'Coffee', 'Milkshake'];
+            for (let item of allItems) {
+                document.getElementById('count-' + item).textContent = '0';
+            }
+        }
+
+        function generateCustomer() {
+            customerCount++;
+            showingBack = false;
+            document.getElementById('view-indicator').textContent = 'Viewing: FRONT';
+
+            // Reset camera flips based on progressive difficulty
+            if (customerCount <= 5) {
+                cameraFlipsLeft = 3;
+            } else if (customerCount <= 10) {
+                cameraFlipsLeft = 2;
+            } else {
+                cameraFlipsLeft = 1;
+            }
+            document.getElementById('flips-left').textContent = cameraFlipsLeft;
+            document.getElementById('camera-flips').classList.remove('warning');
+
+            // Start timer
+            startTimer();
+
+            // Reset cooking
+            resetCooking();
+            currentOrder = {};
+
+            // Generate random order
+            const foodItems = ['Burger', 'Fries', 'Hot Dog', 'Pizza', 'Nuggets'];
+            const drinkItems = ['Coke', 'Water', 'Sprite', 'Coffee', 'Milkshake'];
+
+            const numFoodItems = Math.floor(Math.random() * 2) + 1; // 1-2 different food types
+            const numDrinkItems = Math.random() > 0.5 ? 1 : 0; // 0-1 drink types
+
+            let orderParts = [];
+
+            // Add food items
+            for (let i = 0; i < numFoodItems; i++) {
+                const food = foodItems[Math.floor(Math.random() * foodItems.length)];
+                const count = Math.floor(Math.random() * 2) + 1; // 1-2 of each item
+                currentOrder[food] = (currentOrder[food] || 0) + count;
+            }
+
+            // Add drink items
+            if (numDrinkItems > 0) {
+                const drink = drinkItems[Math.floor(Math.random() * drinkItems.length)];
+                const count = 1;
+                currentOrder[drink] = (currentOrder[drink] || 0) + count;
+            }
+
+            // Build order text
+            for (let item in currentOrder) {
+                const count = currentOrder[item];
+                orderParts.push(`${count} ${item}${count > 1 ? 's' : ''}`);
+            }
+
+            const orderText = orderParts.join(', ');
+            document.getElementById('order-text').textContent = orderText;
+
+            // Easter egg checks
+            let easterEggType = null;
+            const easterEggRoll = Math.random();
+
+            // 1% chance for super scary customer
+            if (easterEggRoll < 0.01 && !superScaryTriggered) {
+                easterEggType = 'superScary';
+                superScaryTriggered = true;
+            }
+            // 2% chance for golden customer (bonus points)
+            else if (easterEggRoll < 0.03 && !goldenCustomerServed) {
+                easterEggType = 'golden';
+            }
+            // 3% chance for hidden character with dialogue
+            else if (easterEggRoll < 0.06 && customerCount >= 5 && !hiddenCharacterMet) {
+                easterEggType = 'hiddenCharacter';
+                hiddenCharacterMet = true;
+            }
+
+            const isAnomaly = Math.random() > 0.5;
+            let seed = Math.random();
+
+            let frontAnomaly = null;
+            let backAnomaly = null;
+
+            if (isAnomaly) {
+                const anomalyLocation = Math.random();
+                if (anomalyLocation < 0.5) {
+                    frontAnomaly = Math.floor(Math.random() * 10);
+                } else {
+                    backAnomaly = Math.floor(Math.random() * 8);
+                }
+            }
+
+            // Super scary customer overrides everything
+            if (easterEggType === 'superScary') {
+                frontAnomaly = 99; // Special code for super scary
+                document.getElementById('instruction').textContent = 'SOMETHING IS VERY WRONG...';
+                document.getElementById('instruction').style.background = 'rgba(0, 0, 0, 0.95)';
+                document.getElementById('instruction').style.color = '#ff0000';
+            }
+            // Golden customer is always normal
+            else if (easterEggType === 'golden') {
+                frontAnomaly = null;
+                backAnomaly = null;
+                document.getElementById('customer-display').classList.add('golden-glow');
+                document.getElementById('instruction').textContent = 'A RARE GOLDEN CUSTOMER! +5 BONUS POINTS!';
+                document.getElementById('instruction').style.background = 'rgba(255, 215, 0, 0.9)';
+                document.getElementById('instruction').style.color = '#000';
+            }
+            // Hidden character
+            else if (easterEggType === 'hiddenCharacter') {
+                frontAnomaly = null;
+                backAnomaly = null;
+                document.getElementById('instruction').textContent = '"I know what you are..."';
+                document.getElementById('instruction').style.background = 'rgba(100, 0, 150, 0.9)';
+                document.getElementById('instruction').style.color = '#fff';
+            }
+
+            // Pre-generate all appearance values so they match between front and back
+            let tempSeed = seed * 1000000;
+            function nextRnd() {
+                tempSeed = (tempSeed * 9301 + 49297) % 233280;
+                return tempSeed / 233280;
+            }
+
+            const skinTones = [
+                { base: [255, 224, 189], shadow: [227, 196, 161], dark: [200, 170, 140] },
+                { base: [241, 194, 125], shadow: [213, 166, 97], dark: [185, 140, 75] },
+                { base: [224, 172, 105], shadow: [196, 144, 77], dark: [168, 116, 50] },
+                { base: [198, 134, 66], shadow: [170, 106, 38], dark: [142, 78, 10] },
+                { base: [141, 85, 36], shadow: [113, 57, 8], dark: [85, 40, 0] },
+                { base: [92, 51, 23], shadow: [64, 23, 0], dark: [40, 10, 0] }
+            ];
+
+            const hairColors = [
+                [20, 18, 25], [59, 48, 36], [78, 67, 63],
+                [106, 78, 66], [85, 72, 56], [167, 133, 106],
+                [184, 151, 120], [220, 208, 186], [165, 107, 70]
+            ];
+
+            const shirtColors = [
+                [44, 62, 80], [231, 76, 60], [46, 204, 113],
+                [52, 152, 219], [142, 68, 173], [230, 126, 34],
+                [26, 188, 156], [241, 196, 15], [189, 195, 199]
+            ];
+
+            // Generate customer name
+            const customerName = generateCustomerName();
+
+            currentCustomer = {
+                isAnomaly: isAnomaly,
+                seed: seed,
+                frontAnomaly: frontAnomaly,
+                backAnomaly: backAnomaly,
+                easterEgg: easterEggType,
+                name: customerName,
+                // Store actual appearance values
+                skin: skinTones[Math.floor(nextRnd() * skinTones.length)],
+                hairColor: hairColors[Math.floor(nextRnd() * hairColors.length)],
+                hairStyle: Math.floor(nextRnd() * 3),
+                shirtColor: shirtColors[Math.floor(nextRnd() * shirtColors.length)],
+                headWidth: 120 + nextRnd() * 40,
+                headHeight: 150 + nextRnd() * 40
+            };
+
+            customerNames.push(customerName);
+
+            // Reset UI for non-easter egg customers
+            if (!easterEggType) {
+                document.getElementById('instruction').textContent = 'Check front AND back before serving!';
+                document.getElementById('instruction').style.background = 'rgba(255,68,68,0.9)';
+                document.getElementById('instruction').style.color = '#fff';
+                document.getElementById('customer-display').classList.remove('golden-glow');
+            }
+
+            drawFront(currentCustomer);
+            updateHUD();
+
+            // Trigger jumpscare for super scary customer
+            if (easterEggType === 'superScary') {
+                setTimeout(() => triggerJumpscare(), 500);
+            }
+        }
+
+        function nextRandom(seed) {
+            return (seed * 9301 + 49297) % 233280;
+        }
+
+        function drawFront(customer) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let seed = customer.seed * 1000000;
+            function rnd(min, max) {
+                seed = nextRandom(seed);
+                return min + (seed / 233280) * (max - min);
+            }
+
+            // Background
+            const bgGrad = ctx.createRadialGradient(300, 250, 50, 300, 300, 400);
+            bgGrad.addColorStop(0, '#3a3a3a');
+            bgGrad.addColorStop(1, '#1a1a1a');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 600, 600);
+
+            let skin = customer.skin;
+            let headWidth = customer.headWidth;
+            let headHeight = customer.headHeight;
+            let eyeSize = rnd(14, 22);
+            let eyeSpacing = rnd(50, 70);
+            let mouthY = rnd(325, 345);
+            let mouthWidth = rnd(50, 70);
+            let noseSize = rnd(8, 14);
+            let eyebrowThickness = rnd(2, 5);
+
+            let leftEyeY = 260 + rnd(-3, 3);
+            let rightEyeY = 260 + rnd(-3, 3);
+            let mouthCurve = rnd(8, 16);
+            let eyeOpenness = rnd(0.6, 0.8);
+
+            if (customer.frontAnomaly !== null) {
+                // Progressive difficulty - anomalies become more subtle over time
+                let difficultyMultiplier = 1.0;
+                if (customerCount > 5) {
+                    difficultyMultiplier = 0.7; // Less obvious
+                }
+                if (customerCount > 10) {
+                    difficultyMultiplier = 0.5; // Very subtle
+                }
+
+                switch(customer.frontAnomaly) {
+                    case 0: // Misaligned eyes
+                        leftEyeY = 260 - (15 * difficultyMultiplier);
+                        rightEyeY = 260 + (15 * difficultyMultiplier);
+                        break;
+                    case 1: // Bigger eyes
+                        eyeSize = eyeSize + (10 * difficultyMultiplier);
+                        break;
+                    case 2: // Close eyes
+                        eyeSpacing = eyeSpacing - (25 * difficultyMultiplier);
+                        break;
+                    case 3: // Tall head
+                        headHeight = headHeight * (1 + 0.3 * difficultyMultiplier);
+                        break;
+                    case 4: // Wide head
+                        headWidth = headWidth * (1 + 0.5 * difficultyMultiplier);
+                        break;
+                    case 5: // Small head
+                        headWidth = headWidth * (1 - 0.4 * difficultyMultiplier);
+                        headHeight = headHeight * (1 - 0.4 * difficultyMultiplier);
+                        break;
+                    case 6: // No nose
+                        noseSize = noseSize * (1 - difficultyMultiplier);
+                        break;
+                    case 7: // Wide mouth
+                        mouthWidth = mouthWidth + (50 * difficultyMultiplier);
+                        break;
+                    case 8: // Gray skin
+                        const grayAmount = Math.floor(40 * difficultyMultiplier);
+                        skin = {
+                            base: [skin.base[0] + grayAmount, skin.base[1] + grayAmount, skin.base[2] + grayAmount],
+                            shadow: [skin.shadow[0] + grayAmount, skin.shadow[1] + grayAmount, skin.shadow[2] + grayAmount],
+                            dark: [skin.dark[0] + grayAmount, skin.dark[1] + grayAmount, skin.dark[2] + grayAmount]
+                        };
+                        break;
+                    case 9: // Green skin
+                        const greenAmount = Math.floor(60 * difficultyMultiplier);
+                        skin = {
+                            base: [skin.base[0] - greenAmount, skin.base[1] + greenAmount, skin.base[2] - greenAmount],
+                            shadow: [skin.shadow[0] - greenAmount, skin.shadow[1] + greenAmount, skin.shadow[2] - greenAmount],
+                            dark: [skin.dark[0] - greenAmount, skin.dark[1] + greenAmount, skin.dark[2] - greenAmount]
+                        };
+                        break;
+                    case 99: // SUPER SCARY EASTER EGG
+                        leftEyeY = 240;
+                        rightEyeY = 290;
+                        eyeSize = 40;
+                        eyeSpacing = 20;
+                        headWidth = headWidth * 0.5;
+                        headHeight = headHeight * 1.8;
+                        mouthWidth = 150;
+                        noseSize = 0;
+                        skin = { base: [50, 50, 50], shadow: [30, 30, 30], dark: [10, 10, 10] };
+                        break;
+                }
+            }
+
+            const neckWidth = headWidth * 0.55;
+            ctx.fillStyle = `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`;
+            ctx.fillRect(300 - neckWidth/2, 340, neckWidth, 80);
+
+            const shirtColor = customer.shirtColor;
+            const shoulderGrad = ctx.createLinearGradient(150, 420, 450, 420);
+            shoulderGrad.addColorStop(0, `rgb(${shirtColor[0] + 30}, ${shirtColor[1] + 30}, ${shirtColor[2] + 30})`);
+            shoulderGrad.addColorStop(1, `rgb(${shirtColor[0] - 30}, ${shirtColor[1] - 30}, ${shirtColor[2] - 30})`);
+            ctx.fillStyle = shoulderGrad;
+            ctx.fillRect(150, 420, 300, 180);
+
+            const hairColor = customer.hairColor;
+            const hairStyle = customer.hairStyle;
+
+            // Calculate head dimensions first
+            const smallerHeadWidth = headWidth * 0.7;
+            const smallerHeadHeight = headHeight * 0.7;
+
+            // Draw hair FIRST (behind the head)
+            ctx.fillStyle = `rgb(${hairColor[0]}, ${hairColor[1]}, ${hairColor[2]})`;
+
+            if (hairStyle === 0) {
+                // Short hair
+                ctx.beginPath();
+                ctx.arc(300, 200, smallerHeadWidth * 0.95, Math.PI, 0, false);
+                ctx.lineTo(300 + smallerHeadWidth * 0.95, 240);
+                ctx.lineTo(300 - smallerHeadWidth * 0.95, 240);
+                ctx.closePath();
+                ctx.fill();
+            } else if (hairStyle === 1) {
+                // Medium hair
+                ctx.beginPath();
+                ctx.arc(300, 190, smallerHeadWidth * 1.05, Math.PI, 0, false);
+                ctx.lineTo(300 + smallerHeadWidth * 1.05, 280);
+                ctx.lineTo(300 - smallerHeadWidth * 1.05, 280);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Long hair
+                ctx.beginPath();
+                ctx.arc(300, 180, smallerHeadWidth * 1.1, Math.PI, 0, false);
+                ctx.lineTo(300 + smallerHeadWidth * 1.1, 360);
+                ctx.lineTo(300 - smallerHeadWidth * 1.1, 360);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Draw head OVER the hair so face circle is always visible
+            const headGrad = ctx.createRadialGradient(280, 250, 20, 300, 280, smallerHeadWidth);
+            headGrad.addColorStop(0, `rgb(${skin.base[0] + 15}, ${skin.base[1] + 15}, ${skin.base[2] + 15})`);
+            headGrad.addColorStop(0.7, `rgb(${skin.base[0]}, ${skin.base[1]}, ${skin.base[2]})`);
+            headGrad.addColorStop(1, `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`);
+            ctx.fillStyle = headGrad;
+            ctx.beginPath();
+            ctx.ellipse(300, 280, smallerHeadWidth, smallerHeadHeight, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Update head dimensions for features
+            headWidth = smallerHeadWidth;
+            headHeight = smallerHeadHeight;
+
+            // Ears - small and simple
+            ctx.fillStyle = `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`;
+            ctx.beginPath();
+            ctx.ellipse(300 - headWidth, 280, 8, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(300 + headWidth, 280, 8, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            function drawEye(x, y) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(x, y, eyeSize, eyeSize * eyeOpenness, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                const irisColor = [[101, 67, 33], [34, 47, 62], [72, 118, 73], [139, 125, 107]][Math.floor(rnd(0, 4))];
+                ctx.fillStyle = `rgb(${irisColor[0]}, ${irisColor[1]}, ${irisColor[2]})`;
+                ctx.beginPath();
+                ctx.arc(x, y, eyeSize * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(x, y, eyeSize * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                ctx.beginPath();
+                ctx.arc(x + eyeSize * 0.15, y - eyeSize * 0.15, eyeSize * 0.12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            drawEye(300 - eyeSpacing/2, leftEyeY);
+            drawEye(300 + eyeSpacing/2, rightEyeY);
+
+            ctx.strokeStyle = `rgb(${hairColor[0]}, ${hairColor[1]}, ${hairColor[2]})`;
+            ctx.lineWidth = eyebrowThickness;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(300 - eyeSpacing/2 - 25, leftEyeY - 20);
+            ctx.quadraticCurveTo(300 - eyeSpacing/2, leftEyeY - 24, 300 - eyeSpacing/2 + 25, leftEyeY - 20);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(300 + eyeSpacing/2 - 25, rightEyeY - 20);
+            ctx.quadraticCurveTo(300 + eyeSpacing/2, rightEyeY - 24, 300 + eyeSpacing/2 + 25, rightEyeY - 20);
+            ctx.stroke();
+
+            if (noseSize > 0) {
+                ctx.fillStyle = `rgba(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]}, 0.5)`;
+                ctx.beginPath();
+                ctx.moveTo(300, 285);
+                ctx.lineTo(300 - noseSize, 305);
+                ctx.lineTo(300, 310);
+                ctx.lineTo(300 + noseSize, 305);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = `rgba(${skin.shadow[0] - 50}, ${skin.shadow[1] - 50}, ${skin.shadow[2] - 50}, 0.6)`;
+                ctx.beginPath();
+                ctx.ellipse(300 - noseSize * 0.5, 308, noseSize * 0.35, noseSize * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(300 + noseSize * 0.5, 308, noseSize * 0.35, noseSize * 0.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = `rgb(${skin.shadow[0] - 40}, ${skin.shadow[1] - 40}, ${skin.shadow[2] - 40})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(300 - mouthWidth/2, mouthY);
+            ctx.quadraticCurveTo(300, mouthY + mouthCurve, 300 + mouthWidth/2, mouthY);
+            ctx.stroke();
+
+            ctx.fillStyle = `rgba(139, 64, 73, 0.4)`;
+            ctx.beginPath();
+            ctx.ellipse(300, mouthY + mouthCurve * 0.5, mouthWidth/2.2, mouthCurve * 0.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawBack(customer) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Background
+            const bgGrad = ctx.createRadialGradient(300, 250, 50, 300, 300, 400);
+            bgGrad.addColorStop(0, '#3a3a3a');
+            bgGrad.addColorStop(1, '#1a1a1a');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 600, 600);
+
+            const skin = customer.skin;
+            const headWidth = customer.headWidth;
+            const headHeight = customer.headHeight;
+            const hairColor = customer.hairColor;
+            const hairStyle = customer.hairStyle;
+            const shirtColor = customer.shirtColor;
+
+            // Neck
+            const neckWidth = headWidth * 0.4;
+            const neckGrad = ctx.createLinearGradient(300 - neckWidth/2, 320, 300 + neckWidth/2, 320);
+            neckGrad.addColorStop(0, `rgb(${skin.dark[0]}, ${skin.dark[1]}, ${skin.dark[2]})`);
+            neckGrad.addColorStop(0.5, `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`);
+            neckGrad.addColorStop(1, `rgb(${skin.dark[0]}, ${skin.dark[1]}, ${skin.dark[2]})`);
+            ctx.fillStyle = neckGrad;
+            ctx.fillRect(300 - neckWidth/2, 320, neckWidth, 100);
+
+            // Shoulders - SAME COLOR
+            const shoulderGrad = ctx.createLinearGradient(150, 420, 450, 500);
+            shoulderGrad.addColorStop(0, `rgb(${shirtColor[0] + 20}, ${shirtColor[1] + 20}, ${shirtColor[2] + 20})`);
+            shoulderGrad.addColorStop(1, `rgb(${shirtColor[0] - 40}, ${shirtColor[1] - 40}, ${shirtColor[2] - 40})`);
+            ctx.fillStyle = shoulderGrad;
+            ctx.fillRect(150, 420, 300, 180);
+
+            // Back of head
+            const headGrad = ctx.createRadialGradient(320, 240, 30, 300, 270, headWidth * 1.1);
+            headGrad.addColorStop(0, `rgb(${skin.base[0]}, ${skin.base[1]}, ${skin.base[2]})`);
+            headGrad.addColorStop(0.5, `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`);
+            headGrad.addColorStop(1, `rgb(${skin.dark[0]}, ${skin.dark[1]}, ${skin.dark[2]})`);
+            ctx.fillStyle = headGrad;
+            ctx.beginPath();
+            ctx.ellipse(300, 270, headWidth, headHeight, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair with SAME COLOR - simple and clean from back
+            ctx.fillStyle = `rgb(${hairColor[0]}, ${hairColor[1]}, ${hairColor[2]})`;
+
+            // Simple, clean hair styles from back
+            if (hairStyle === 0) {
+                // Short hair
+                ctx.beginPath();
+                ctx.arc(300, 180, headWidth * 0.95, Math.PI, 0, false);
+                ctx.lineTo(300 + headWidth * 0.95, 240);
+                ctx.lineTo(300 - headWidth * 0.95, 240);
+                ctx.closePath();
+                ctx.fill();
+            } else if (hairStyle === 1) {
+                // Medium hair
+                ctx.beginPath();
+                ctx.arc(300, 170, headWidth * 1.05, Math.PI, 0, false);
+                ctx.lineTo(300 + headWidth * 1.05, 280);
+                ctx.lineTo(300 - headWidth * 1.05, 280);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                // Long hair
+                ctx.beginPath();
+                ctx.arc(300, 160, headWidth * 1.1, Math.PI, 0, false);
+                ctx.lineTo(300 + headWidth * 1.1, 360);
+                ctx.lineTo(300 - headWidth * 1.1, 360);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Ears from back - small and simple
+            ctx.fillStyle = `rgb(${skin.shadow[0]}, ${skin.shadow[1]}, ${skin.shadow[2]})`;
+            ctx.beginPath();
+            ctx.ellipse(300 - headWidth + 5, 270, 6, 12, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(300 + headWidth - 5, 270, 6, 12, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Apply back anomalies
+            if (customer.backAnomaly !== null) {
+                switch(customer.backAnomaly) {
+                    case 0:
+                        drawDetailedBackFace(300, 250, headWidth * 0.65, skin);
+                        break;
+                    case 1:
+                        drawDetailedEye(250, 210, 16, skin);
+                        drawDetailedEye(350, 230, 14, skin);
+                        drawDetailedEye(310, 290, 18, skin);
+                        drawDetailedEye(270, 270, 12, skin);
+                        break;
+                    case 2:
+                        drawDetailedMouth(300, 265, 110, skin);
+                        break;
+                    case 3:
+                        drawWound(300, 240, 50, 65, skin);
+                        break;
+                    case 4:
+                        for(let i = 0; i < 5; i++) {
+                            drawTentacle(280 + i * 10, 220 + i * 15, i);
+                        }
+                        break;
+                    case 5:
+                        drawCrackedSkull(300, 200, headWidth);
+                        break;
+                    case 6:
+                        drawOccultSymbols(300, 250, headWidth, skin);
+                        break;
+                    case 7:
+                        for(let i = 0; i < 8; i++) {
+                            const x = 250 + Math.random() * 100;
+                            const y = 200 + Math.random() * 120;
+                            drawDetailedBug(x, y, skin);
+                        }
+                        break;
+                }
+            }
+        }
+
+        function drawDetailedBackFace(x, y, size, skin) {
+            const faceGrad = ctx.createRadialGradient(x - 10, y - 10, 5, x, y, size);
+            faceGrad.addColorStop(0, `rgb(${skin.base[0] - 20}, ${skin.base[1] - 20}, ${skin.base[2] - 20})`);
+            faceGrad.addColorStop(0.7, `rgb(${skin.shadow[0] - 30}, ${skin.shadow[1] - 30}, ${skin.shadow[2] - 30})`);
+            faceGrad.addColorStop(1, `rgb(${skin.dark[0] - 20}, ${skin.dark[1] - 20}, ${skin.dark[2] - 20})`);
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.ellipse(x, y, size * 0.9, size * 1.1, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(x - size * 0.35, y - size * 0.25, size * 0.2, size * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(x + size * 0.35, y - size * 0.25, size * 0.2, size * 0.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(200, 0, 0, 0.4)';
+            ctx.lineWidth = 1;
+            for(let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                ctx.moveTo(x - size * 0.35, y - size * 0.25);
+                ctx.lineTo(x - size * 0.35 + Math.cos(i) * size * 0.2, y - size * 0.25 + Math.sin(i) * size * 0.18);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x + size * 0.35, y - size * 0.25);
+                ctx.lineTo(x + size * 0.35 + Math.cos(i) * size * 0.2, y - size * 0.25 + Math.sin(i) * size * 0.18);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#8b0000';
+            ctx.beginPath();
+            ctx.arc(x - size * 0.35, y - size * 0.25, size * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + size * 0.35, y - size * 0.25, size * 0.12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(x - size * 0.35, y - size * 0.25, size * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + size * 0.35, y - size * 0.25, size * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = `rgba(${skin.dark[0] - 40}, ${skin.dark[1] - 40}, ${skin.dark[2] - 40}, 0.6)`;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - size * 0.08, y + size * 0.2);
+            ctx.lineTo(x + size * 0.08, y + size * 0.2);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#8b0000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x - size * 0.35, y + size * 0.35);
+            ctx.quadraticCurveTo(x, y + size * 0.5, x + size * 0.35, y + size * 0.35);
+            ctx.stroke();
+
+            ctx.fillStyle = '#e8e8e8';
+            for(let i = 0; i < 8; i++) {
+                ctx.fillRect(x - size * 0.32 + i * size * 0.08, y + size * 0.37, size * 0.06, size * 0.08);
+            }
+        }
+
+        function drawDetailedEye(x, y, size, skin) {
+            ctx.fillStyle = `rgba(${skin.shadow[0] - 30}, ${skin.shadow[1] - 30}, ${skin.shadow[2] - 30}, 0.8)`;
+            ctx.beginPath();
+            ctx.arc(x, y, size * 1.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(200, 0, 0, 0.5)';
+            ctx.lineWidth = 1.5;
+            for(let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + Math.cos(angle) * size, y + Math.sin(angle) * size);
+                ctx.stroke();
+            }
+
+            const irisGrad = ctx.createRadialGradient(x, y, 0, x, y, size * 0.7);
+            irisGrad.addColorStop(0, '#ff0000');
+            irisGrad.addColorStop(1, '#8b0000');
+            ctx.fillStyle = irisGrad;
+            ctx.beginPath();
+            ctx.arc(x, y, size * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(x, y, size * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.beginPath();
+            ctx.arc(x + size * 0.15, y - size * 0.15, size * 0.15, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawDetailedMouth(x, y, width, skin) {
+            ctx.fillStyle = `rgba(${skin.shadow[0] - 40}, ${skin.shadow[1] - 40}, ${skin.shadow[2] - 40}, 0.7)`;
+            ctx.beginPath();
+            ctx.ellipse(x, y + 10, width * 0.55, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1a0000';
+            ctx.beginPath();
+            ctx.moveTo(x - width/2, y);
+            ctx.quadraticCurveTo(x, y + 25, x + width/2, y);
+            ctx.lineTo(x + width/2, y + 5);
+            ctx.quadraticCurveTo(x, y + 20, x - width/2, y + 5);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = '#8b0000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(x - width/2, y);
+            ctx.quadraticCurveTo(x, y + 25, x + width/2, y);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f0f0f0';
+            for(let i = 0; i < 10; i++) {
+                const tx = x - width/2 + 5 + i * (width - 10) / 10;
+                const ty = y + 2;
+                ctx.fillRect(tx, ty, (width - 10) / 11, 12);
+            }
+
+            for(let i = 0; i < 10; i++) {
+                const tx = x - width/2 + 8 + i * (width - 10) / 10;
+                const ty = y + 10;
+                ctx.fillRect(tx, ty, (width - 10) / 11, 10);
+            }
+
+            ctx.fillStyle = 'rgba(100, 0, 0, 0.6)';
+            for(let i = 0; i < 10; i++) {
+                const tx = x - width/2 + 5 + i * (width - 10) / 10;
+                ctx.fillRect(tx - 1, y + 2, 2, 12);
+            }
+        }
+
+        function drawWound(x, y, width, height, skin) {
+            ctx.fillStyle = `rgba(${skin.dark[0] - 50}, ${skin.dark[1] - 50}, ${skin.dark[2] - 50}, 0.9)`;
+            ctx.beginPath();
+            ctx.ellipse(x, y, width, height, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const woundGrad = ctx.createRadialGradient(x, y, 5, x, y, width * 0.8);
+            woundGrad.addColorStop(0, '#000000');
+            woundGrad.addColorStop(0.6, '#2a0000');
+            woundGrad.addColorStop(1, '#8b0000');
+            ctx.fillStyle = woundGrad;
+            ctx.beginPath();
+            ctx.ellipse(x, y, width * 0.8, height * 0.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(139, 0, 0, 0.7)';
+            for(let i = 0; i < 6; i++) {
+                const dx = x + (Math.random() - 0.5) * width * 1.5;
+                const dy = y + height;
+                ctx.beginPath();
+                ctx.moveTo(dx, dy);
+                ctx.lineTo(dx - 3, dy + 20 + Math.random() * 30);
+                ctx.lineTo(dx + 3, dy + 20 + Math.random() * 30);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.fillStyle = 'rgba(255, 100, 100, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(x - width * 0.3, y - height * 0.3, width * 0.2, height * 0.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawTentacle(x, y, index) {
+            const length = 80 + index * 15;
+            const thickness = 10 - index * 1.5;
+
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.4)';
+            ctx.lineWidth = thickness + 2;
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y + 2);
+            ctx.bezierCurveTo(
+                x + 2 - 30 + index * 10, y + 2 - 40,
+                x + 2 - 20 + index * 8, y + 2 - 70,
+                x + 2 - 10 + index * 5, y + 2 - length
+            );
+            ctx.stroke();
+
+            const tentacleGrad = ctx.createLinearGradient(x, y, x, y - length);
+            tentacleGrad.addColorStop(0, '#8b0000');
+            tentacleGrad.addColorStop(0.5, '#6a0000');
+            tentacleGrad.addColorStop(1, '#4a0000');
+            ctx.strokeStyle = tentacleGrad;
+            ctx.lineWidth = thickness;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(
+                x - 30 + index * 10, y - 40,
+                x - 20 + index * 8, y - 70,
+                x - 10 + index * 5, y - length
+            );
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(100, 0, 0, 0.8)';
+            for(let i = 0; i < 5; i++) {
+                const t = i / 5;
+                const sx = x + (-30 + index * 10) * Math.pow(t, 2) + (-20 + index * 8) * t * (1 - t) + (-10 + index * 5) * Math.pow(1 - t, 2);
+                const sy = y + (-40) * Math.pow(t, 2) + (-70) * t * (1 - t) + (-length) * Math.pow(1 - t, 2);
+                ctx.beginPath();
+                ctx.arc(sx, sy, thickness * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawCrackedSkull(x, y, headWidth) {
+            ctx.strokeStyle = 'rgba(139, 0, 0, 0.8)';
+            ctx.lineWidth = 3;
+
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 5, y + 40);
+            ctx.lineTo(x + 3, y + 70);
+            ctx.lineTo(x - 2, y + 100);
+            ctx.stroke();
+
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, y + 20);
+            ctx.lineTo(x - 30, y + 35);
+            ctx.lineTo(x - 45, y + 45);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x, y + 20);
+            ctx.lineTo(x + 35, y + 30);
+            ctx.lineTo(x + 50, y + 35);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x, y + 50);
+            ctx.lineTo(x - 25, y + 65);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(x, y + 50);
+            ctx.lineTo(x + 30, y + 60);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(139, 0, 0, 0.6)';
+            ctx.shadowBlur = 5;
+            ctx.shadowColor = '#8b0000';
+            for(let i = 0; i < 10; i++) {
+                ctx.beginPath();
+                ctx.arc(x + (Math.random() - 0.5) * 60, y + Math.random() * 100, 2 + Math.random() * 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+        }
+
+        function drawOccultSymbols(x, y, headWidth, skin) {
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#ff0000';
+            ctx.fillStyle = '#8b0000';
+            ctx.font = 'bold 35px serif';
+
+            ctx.fillText('⨀', x - 35, y - 20);
+            ctx.fillText('⨂', x + 25, y + 10);
+            ctx.fillText('⊗', x - 15, y + 40);
+            ctx.fillText('⊕', x + 15, y - 35);
+            ctx.fillText('⊛', x - 40, y + 25);
+
+            ctx.strokeStyle = 'rgba(139, 0, 0, 0.5)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, headWidth * 0.5, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.beginPath();
+            for(let i = 0; i < 5; i++) {
+                const angle = (i * 4 * Math.PI / 5) - Math.PI / 2;
+                const px = x + Math.cos(angle) * headWidth * 0.35;
+                const py = y + Math.sin(angle) * headWidth * 0.35;
+                if(i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
+        }
+
+        function drawDetailedBug(x, y, skin) {
+            ctx.fillStyle = '#2a1a0a';
+            ctx.beginPath();
+            ctx.ellipse(x, y, 7, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const bugGrad = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, 10);
+            bugGrad.addColorStop(0, 'rgba(100, 70, 40, 0.8)');
+            bugGrad.addColorStop(1, 'rgba(42, 26, 10, 0)');
+            ctx.fillStyle = bugGrad;
+            ctx.beginPath();
+            ctx.ellipse(x, y, 7, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#1a0a00';
+            ctx.beginPath();
+            ctx.arc(x, y - 14, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#2a1a0a';
+            ctx.lineWidth = 2;
+            for(let i = 0; i < 6; i++) {
+                const side = i < 3 ? -1 : 1;
+                ctx.beginPath();
+                ctx.moveTo(x + side * 3, y - 4 + i * 3);
+                ctx.lineTo(x + side * 12, y - 6 + i * 3);
+                ctx.lineTo(x + side * 15, y + i * 3);
+                ctx.stroke();
+            }
+
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x - 2, y - 16);
+            ctx.lineTo(x - 5, y - 22);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x + 2, y - 16);
+            ctx.lineTo(x + 5, y - 22);
+            ctx.stroke();
+        }
+
+        function handleDecision(markedAsAnomaly) {
+            if (!gameActive) return;
+
+            let correct = false;
+
+            // If rejecting an anomaly
+            if (markedAsAnomaly && currentCustomer.isAnomaly) {
+                correct = true;
+            }
+            // If rejecting a normal customer (mistake!)
+            else if (markedAsAnomaly && !currentCustomer.isAnomaly) {
+                correct = false;
+            }
+            // If trying to serve
+            else if (!markedAsAnomaly) {
+                // First check if customer is an anomaly (serving an anomaly is wrong!)
+                if (currentCustomer.isAnomaly) {
+                    correct = false;
+                } else {
+                    // Customer is normal, check if order is correct
+                    let orderMatches = true;
+
+                    // Check if prepared items match the order exactly
+                    for (let item in currentOrder) {
+                        if ((preparedItems[item] || 0) !== currentOrder[item]) {
+                            orderMatches = false;
+                            break;
+                        }
+                    }
+
+                    // Also check if player prepared extra items not in the order
+                    for (let item in preparedItems) {
+                        if (preparedItems[item] > 0 && !currentOrder[item]) {
+                            orderMatches = false;
+                            break;
+                        }
+                    }
+
+                    correct = orderMatches;
+                }
+            }
+
+            if (correct) {
+                correctCount++;
+
+                // Golden customer bonus
+                if (currentCustomer.easterEgg === 'golden') {
+                    correctCount += 5;
+                    goldenCustomerServed = true;
+                    showFeedback(true);
+                    setTimeout(() => {
+                        alert('🌟 GOLDEN CUSTOMER SERVED! +5 BONUS POINTS! 🌟');
+                    }, 500);
+                } else {
+                    showFeedback(true);
+                }
+            } else {
+                mistakes++;
+                showFeedback(false);
+
+                // Add to victims list
+                const victimType = currentCustomer.isAnomaly ?
+                    (markedAsAnomaly ? 'WRONGLY REJECTED' : 'SERVED (ANOMALY)') :
+                    (markedAsAnomaly ? 'REJECTED (NORMAL)' : 'WRONG ORDER');
+                victimsList.push({
+                    name: currentCustomer.name,
+                    type: victimType
+                });
+
+                // ALWAYS jumpscare on mistake
+                setTimeout(() => triggerJumpscare(), 400);
+
+                if (mistakes >= 3) {
+                    setTimeout(() => endGame(false), 1500);
+                    return;
+                }
+            }
+
+            updateHUD();
+
+            // Stop timer and heartbeat
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            stopHeartbeat();
+
+            if (customerCount >= 20) {
+                setTimeout(() => endGame(true), 1500);
+                return;
+            }
+
+            setTimeout(() => {
+                generateCustomer();
+            }, 1500);
+        }
+
+        function showFeedback(correct) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = correct ? '✓ CORRECT' : '✗ WRONG';
+            feedback.className = correct ? 'correct show' : 'wrong show';
+
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 1000);
+        }
+
+        function updateHUD() {
+            document.getElementById('customers').textContent = customerCount;
+            document.getElementById('correct').textContent = correctCount;
+            document.getElementById('mistakes').textContent = mistakes;
+        }
+
+        function endGame(won) {
+            gameActive = false;
+
+            // Stop timer and effects
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+            if (flickerInterval) {
+                clearInterval(flickerInterval);
+            }
+            stopHeartbeat();
+
+            // Save high score
+            const isNewHighScore = saveHighScore(correctCount);
+
+            const screen = document.getElementById('game-over-screen');
+            const title = document.getElementById('end-title');
+            const message = document.getElementById('end-message');
+
+            if (won) {
+                // Secret perfect ending
+                if (mistakes === 0 && customerCount === 20) {
+                    title.textContent = '👁️ PERFECT SHIFT 👁️';
+                    title.style.color = '#FFD700';
+                    title.style.textShadow = '0 0 30px #FFD700';
+                    let perfectMsg = `FLAWLESS VICTORY! You served all 20 customers without a single mistake. You have mastered the art of identifying "THE OTHER CUSTOMERS". They know you can see them now... 👁️‍🗨️\n\nYou are one of us.`;
+                    if (isNewHighScore) {
+                        perfectMsg += `\n\n🏆 NEW HIGH SCORE: ${correctCount}! 🏆`;
+                    }
+                    message.textContent = perfectMsg;
+                    message.style.color = '#FFD700';
+                } else {
+                    title.textContent = '🎉 SHIFT COMPLETE! 🎉';
+                    title.style.color = '#4ecdc4';
+                    let winMsg = `You survived the night shift at the food van! You correctly served ${correctCount} out of ${customerCount} customers and rejected all the anomalies. Excellent work!`;
+                    if (isNewHighScore) {
+                        winMsg += `\n\n🏆 NEW HIGH SCORE: ${correctCount}! 🏆`;
+                    }
+                    message.textContent = winMsg;
+                }
+            } else {
+                title.textContent = '💀 YOU\'RE FIRED! 💀';
+                title.style.color = '#ff4444';
+
+                let endMsg = `You made too many mistakes! You correctly served ${correctCount} customers before making 3 mistakes.`;
+
+                if (isNewHighScore) {
+                    endMsg += `\n\n🏆 NEW HIGH SCORE: ${correctCount}! 🏆`;
+                }
+
+                endMsg += '\n\n--- INCIDENT REPORT ---';
+                message.textContent = endMsg;
+
+                // Show victims list
+                if (victimsList.length > 0) {
+                    const victimsDiv = document.createElement('div');
+                    victimsDiv.id = 'victims-list';
+                    victimsDiv.innerHTML = '<h3 style="color: #ff4444; margin-bottom: 15px;">MISTAKES MADE:</h3>';
+                    victimsList.forEach((victim, index) => {
+                        const entry = document.createElement('div');
+                        entry.className = 'victim-entry';
+                        entry.textContent = `${index + 1}. ${victim.name} - ${victim.type}`;
+                        victimsDiv.appendChild(entry);
+                    });
+                    message.appendChild(victimsDiv);
+                }
+
+                // Play fired sound
+                const firedSound = document.getElementById('fired-sound');
+                firedSound.volume = 1.0;
+                firedSound.currentTime = 0;
+                firedSound.play().catch(e => console.log('Fired sound blocked:', e));
+            }
+
+            screen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
