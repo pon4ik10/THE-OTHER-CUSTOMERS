@@ -406,23 +406,30 @@
             bottom: 10px;
             left: 10px;
             padding: 10px 15px;
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid #ff4444;
+            background: #ff4444;
+            border: 3px solid #fff;
             border-radius: 50%;
-            font-size: 20px;
+            font-size: 24px;
             cursor: pointer;
             transition: all 0.3s;
             z-index: 2001;
-            width: 45px;
-            height: 45px;
+            width: 55px;
+            height: 55px;
             display: flex;
             align-items: center;
             justify-content: center;
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.8);
+            animation: musicPulse 2s infinite;
+        }
+
+        @keyframes musicPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255, 68, 68, 0.8); }
+            50% { transform: scale(1.15); box-shadow: 0 0 30px rgba(255, 68, 68, 1); }
         }
 
         #music-control:hover {
-            background: rgba(255, 68, 68, 0.5);
-            transform: scale(1.1);
+            background: rgba(255, 68, 68, 0.9);
+            transform: scale(1.2);
         }
 
         #secret-eye {
@@ -606,7 +613,7 @@
         <source src="audio/From_The_Start_Funk_Slowed.mp3" type="audio/mpeg">
     </audio>
 
-    <button id="music-control" onclick="toggleMusic()">🔊</button>
+    <button id="music-control" onclick="toggleMusic()" title="CLICK TO ENABLE SOUND!">🔇</button>
 
     <div id="jumpscare"></div>
     <div id="flash"></div>
@@ -1001,11 +1008,18 @@
             if (musicPlaying) {
                 music.pause();
                 musicControl.textContent = '🔇';
+                musicControl.style.background = '#666';
                 musicPlaying = false;
             } else {
-                music.play();
-                musicControl.textContent = '🔊';
-                musicPlaying = true;
+                music.volume = 0.3;
+                music.play().then(() => {
+                    musicControl.textContent = '🔊';
+                    musicControl.style.background = '#4ecdc4';
+                    musicPlaying = true;
+                }).catch(e => {
+                    console.log('Music play failed:', e);
+                    alert('Click the 🔊 button to enable sound!');
+                });
             }
         }
 
@@ -1027,11 +1041,22 @@
             updateHUD();
             generateCustomer();
 
-            // Start music
+            // Try to start music, but if blocked, prompt user
             music.volume = 0.3;
-            music.play().catch(e => console.log('Audio autoplay blocked:', e));
-            musicPlaying = true;
-            document.getElementById('music-control').textContent = '🔊';
+            music.play().then(() => {
+                musicPlaying = true;
+                document.getElementById('music-control').textContent = '🔊';
+                document.getElementById('music-control').style.background = '#4ecdc4';
+            }).catch(e => {
+                console.log('Audio autoplay blocked:', e);
+                musicPlaying = false;
+                document.getElementById('music-control').textContent = '🔇';
+                document.getElementById('music-control').style.background = '#ff4444';
+                // Show alert after a short delay
+                setTimeout(() => {
+                    alert('⚠️ CLICK THE 🔊 BUTTON IN BOTTOM-LEFT TO ENABLE SOUND! ⚠️');
+                }, 500);
+            });
 
             // Start random flickers
             startRandomFlickers();
