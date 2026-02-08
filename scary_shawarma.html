@@ -603,7 +603,7 @@
 <body>
     <!-- Background Music -->
     <audio id="background-music" loop>
-        <source src="Downloads/From_The_Start_Funk_Slowed.mp3" type="audio/mpeg">
+        <source src="audio/From_The_Start_Funk_Slowed.mp3" type="audio/mpeg">
     </audio>
 
     <button id="music-control" onclick="toggleMusic()">🔊</button>
@@ -612,23 +612,23 @@
     <div id="flash"></div>
 
     <audio id="jumpscare-sound-1">
-        <source src="Downloads/tf_nemesis.mp3" type="audio/mpeg">
+        <source src="audio/tf_nemesis.mp3" type="audio/mpeg">
     </audio>
 
     <audio id="jumpscare-sound-2">
-        <source src="Downloads/long-brain-fart.mp3" type="audio/mpeg">
+        <source src="audio/long-brain-fart.mp3" type="audio/mpeg">
     </audio>
 
     <audio id="jumpscare-sound-3">
-        <source src="Downloads/they-ask-you-how-you-are-and-you-just-have-to-say-that-youre-fine-sound-effect_IgYM1CV.mp3" type="audio/mpeg">
+        <source src="audio/they-ask-you-how-you-are-and-you-just-have-to-say-that-youre-fine-sound-effect_IgYM1CV.mp3" type="audio/mpeg">
     </audio>
 
     <audio id="jumpscare-sound-4">
-        <source src="Downloads/faaah.mp3" type="audio/mpeg">
+        <source src="audio/faaah.mp3" type="audio/mpeg">
     </audio>
 
     <audio id="fired-sound">
-        <source src="Downloads/y2mate-mp3cut_sRzY6rh.mp3" type="audio/mpeg">
+        <source src="audio/faaah.mp3" type="audio/mpeg">
     </audio>
 
     <div id="secret-eye" onclick="showSecretMessage()">👁️</div>
@@ -1196,7 +1196,12 @@
                 hiddenCharacterMet = true;
             }
 
-            const isAnomaly = Math.random() > 0.5;
+            // Progressive difficulty: more anomalies as game progresses
+            let anomalyChance = 0.35; // Start at 35%
+            if (customerCount > 10) anomalyChance = 0.45; // Increase to 45% after 10 customers
+            if (customerCount > 20) anomalyChance = 0.55; // Increase to 55% after 20 customers
+
+            const isAnomaly = Math.random() < anomalyChance;
             let seed = Math.random();
 
             let frontAnomaly = null;
@@ -2058,16 +2063,27 @@
                 if (currentCustomer.easterEgg === 'golden') {
                     correctCount += 5;
                     goldenCustomerServed = true;
-                    showFeedback(true);
+                    showFeedback(true, '✓ CORRECT');
                     setTimeout(() => {
                         alert('🌟 GOLDEN CUSTOMER SERVED! +5 BONUS POINTS! 🌟');
                     }, 500);
                 } else {
-                    showFeedback(true);
+                    showFeedback(true, '✓ CORRECT');
                 }
             } else {
                 mistakes++;
-                showFeedback(false);
+
+                // Determine what went wrong
+                let errorMsg = '✗ WRONG';
+                if (currentCustomer.isAnomaly && !markedAsAnomaly) {
+                    errorMsg = '✗ YOU SERVED AN ANOMALY!';
+                } else if (!currentCustomer.isAnomaly && markedAsAnomaly) {
+                    errorMsg = '✗ THAT WAS A NORMAL CUSTOMER!';
+                } else if (!markedAsAnomaly && !currentCustomer.isAnomaly) {
+                    errorMsg = '✗ WRONG ORDER!';
+                }
+
+                showFeedback(false, errorMsg);
 
                 // Add to victims list
                 const victimType = currentCustomer.isAnomaly ?
@@ -2105,14 +2121,14 @@
             }, 1500);
         }
 
-        function showFeedback(correct) {
+        function showFeedback(correct, message) {
             const feedback = document.getElementById('feedback');
-            feedback.textContent = correct ? '✓ CORRECT' : '✗ WRONG';
+            feedback.textContent = message || (correct ? '✓ CORRECT' : '✗ WRONG');
             feedback.className = correct ? 'correct show' : 'wrong show';
 
             setTimeout(() => {
                 feedback.classList.remove('show');
-            }, 1000);
+            }, 2000); // Increased from 1000 to 2000 so user can read the message
         }
 
         function updateHUD() {
