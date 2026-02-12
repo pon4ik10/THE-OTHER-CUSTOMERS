@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>The Other Customers</title>
     <style>
         * {
@@ -604,6 +604,231 @@
             font-size: 16px;
             margin-bottom: 8px;
             text-align: left;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            body {
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+
+            #hud {
+                padding: 10px;
+                font-size: 11px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            #hud > div {
+                font-size: 11px;
+                margin: 2px 5px;
+            }
+
+            #customer-display {
+                padding: 15px;
+                margin: 10px;
+                border: 3px solid #ff4444;
+            }
+
+            #faceCanvas {
+                max-width: 100%;
+                height: auto;
+                width: 90vw !important;
+            }
+
+            #instruction {
+                font-size: 11px;
+                padding: 6px 10px;
+                top: 10px;
+            }
+
+            #view-indicator {
+                font-size: 12px;
+                padding: 8px 15px;
+                bottom: 80px;
+            }
+
+            #order-display {
+                font-size: 14px;
+                padding: 10px;
+                max-width: 90%;
+            }
+
+            .order-section {
+                padding: 8px;
+                margin: 8px 0;
+            }
+
+            .order-section h3 {
+                font-size: 14px;
+            }
+
+            .cook-buttons {
+                gap: 4px;
+            }
+
+            .cook-btn {
+                padding: 10px 15px;
+                font-size: 14px;
+                min-width: 80px;
+                touch-action: manipulation;
+            }
+
+            #buttons {
+                flex-direction: column;
+                gap: 15px;
+                bottom: 20px;
+                width: 90%;
+            }
+
+            #buttons button {
+                padding: 15px 30px;
+                font-size: 18px;
+                width: 100%;
+                touch-action: manipulation;
+            }
+
+            .menu-btn {
+                padding: 15px 40px;
+                font-size: 18px;
+                touch-action: manipulation;
+            }
+
+            #start-screen h1 {
+                font-size: 32px;
+            }
+
+            #start-screen p {
+                font-size: 14px;
+                padding: 0 20px;
+            }
+
+            #backstory-screen {
+                padding: 20px;
+                max-width: 95%;
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            #backstory-screen h2 {
+                font-size: 20px;
+            }
+
+            #backstory-screen p {
+                font-size: 13px;
+            }
+
+            #instructions-popup {
+                padding: 20px;
+                max-width: 95%;
+                max-height: 90vh;
+                overflow-y: auto;
+            }
+
+            #instructions-popup h2 {
+                font-size: 20px;
+            }
+
+            #instructions-popup li {
+                font-size: 13px;
+                margin-bottom: 8px;
+            }
+
+            #game-over-screen h1 {
+                font-size: 32px;
+            }
+
+            #game-over-screen p {
+                font-size: 14px;
+            }
+
+            #feedback {
+                font-size: 32px;
+                padding: 20px 40px;
+            }
+
+            #timer {
+                left: 5px;
+                font-size: 16px;
+                padding: 8px 12px;
+            }
+
+            #camera-flips {
+                right: 5px;
+                font-size: 11px;
+                padding: 6px 10px;
+            }
+
+            #music-control {
+                width: 50px;
+                height: 50px;
+                font-size: 22px;
+                bottom: 70px;
+            }
+
+            #secret-eye {
+                width: 35px;
+                height: 35px;
+                font-size: 28px;
+            }
+
+            #secret-message {
+                font-size: 18px;
+                padding: 30px;
+            }
+
+            .golden-glow {
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.8) !important;
+            }
+
+            #victims-list {
+                font-size: 12px;
+            }
+
+            .victim-entry {
+                font-size: 13px;
+            }
+        }
+
+        /* Very small phones */
+        @media (max-width: 480px) {
+            #hud {
+                font-size: 10px;
+            }
+
+            #hud > div {
+                font-size: 10px;
+            }
+
+            #faceCanvas {
+                width: 95vw !important;
+            }
+
+            #instruction {
+                font-size: 10px;
+                padding: 5px 8px;
+            }
+
+            .cook-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+                min-width: 70px;
+            }
+
+            #buttons button {
+                padding: 12px 25px;
+                font-size: 16px;
+            }
+
+            #start-screen h1 {
+                font-size: 28px;
+            }
+
+            #feedback {
+                font-size: 24px;
+                padding: 15px 30px;
+            }
         }
     </style>
 </head>
@@ -2238,6 +2463,38 @@
 
             screen.style.display = 'flex';
         }
+
+        // Mobile improvements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Prevent pull-to-refresh on mobile
+            document.body.addEventListener('touchmove', function(e) {
+                if (e.target.tagName !== 'CANVAS') {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            // Prevent double-tap zoom
+            let lastTouchEnd = 0;
+            document.addEventListener('touchend', function(e) {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, false);
+
+            // Make canvas responsive on resize
+            function resizeCanvas() {
+                const canvas = document.getElementById('faceCanvas');
+                if (window.innerWidth <= 768 && canvas) {
+                    canvas.style.width = '90vw';
+                    canvas.style.height = 'auto';
+                }
+            }
+
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+        });
     </script>
 </body>
 </html>
